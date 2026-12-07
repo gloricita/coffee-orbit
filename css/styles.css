@@ -1,0 +1,273 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+:root {
+  --bg-color: #140b07;
+  --bg-glow: rgba(92, 46, 18, 0.34);
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--bg-color);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #f3e6d8;
+  user-select: none;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Subtle dark ornamental backdrop driven by config.json colors */
+#scene-container {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background:
+    radial-gradient(circle at 50% 48%, var(--bg-glow) 0%, rgba(15, 8, 5, 0.72) 58%, var(--bg-color) 100%),
+    repeating-radial-gradient(circle at 0 0, rgba(255, 196, 130, 0.018) 0 1px, transparent 1px 42px);
+  background-color: var(--bg-color);
+}
+
+#scene-container canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+
+/* Top-left subtle dual logo bar */
+.brand-logos {
+  position: fixed;
+  top: 22px;
+  left: 26px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: rgba(20, 11, 7, 0.35);
+  border: 1px solid rgba(235, 188, 132, 0.14);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  opacity: 0.82;
+  transition: opacity 0.3s ease, border-color 0.3s ease;
+}
+
+.brand-logos:empty {
+  display: none;
+}
+
+.brand-logos:hover {
+  opacity: 1;
+  border-color: rgba(235, 188, 132, 0.3);
+}
+
+.brand-logos img {
+  display: block;
+  height: 20px;
+  max-width: 96px;
+  width: auto;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 4px rgba(0, 0, 0, 0.45));
+}
+
+.brand-logos .logo-divider {
+  width: 1px;
+  height: 14px;
+  background: rgba(235, 188, 132, 0.25);
+}
+
+/* Minimal bottom-right controls */
+.hud-controls {
+  position: fixed;
+  right: 24px;
+  bottom: 22px;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hud-btn {
+  height: 36px;
+  min-width: 36px;
+  border-radius: 999px;
+  border: 1px solid rgba(235, 188, 132, 0.22);
+  background: rgba(20, 11, 7, 0.48);
+  color: rgba(243, 230, 216, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  letter-spacing: 0.4px;
+  transition: transform 0.2s ease, border-color 0.2s ease, color 0.2s ease, background 0.2s ease;
+}
+
+.hud-btn-pill {
+  padding: 0 14px;
+}
+
+.hud-btn .icon-exit {
+  display: none;
+}
+
+.hud-btn.is-fullscreen .icon-enter {
+  display: none;
+}
+
+.hud-btn.is-fullscreen .icon-exit {
+  display: block;
+}
+
+.hud-btn:hover {
+  transform: translateY(-1px);
+  color: #fff6ea;
+  border-color: rgba(235, 188, 132, 0.48);
+  background: rgba(48, 24, 12, 0.7);
+}
+
+/* Sound icon state */
+.hud-btn .icon-sound-on {
+  display: none;
+}
+
+.hud-btn.is-sound-on .icon-sound-on {
+  display: block;
+}
+
+.hud-btn.is-sound-on .icon-sound-off {
+  display: none;
+}
+
+.hud-btn.is-sound-on {
+  border-color: rgba(235, 188, 132, 0.42);
+  color: #ffe8c8;
+}
+
+/* Focused phone close button & subtle caption */
+.btn-close-video {
+  position: fixed;
+  top: 22px;
+  right: 26px;
+  z-index: 25;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: 999px;
+  border: 1px solid rgba(235, 188, 132, 0.32);
+  background: rgba(20, 11, 7, 0.62);
+  color: #fff3e2;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  letter-spacing: 0.5px;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-8px);
+  transition: opacity 0.35s ease, transform 0.35s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.btn-close-video.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+
+.btn-close-video:hover {
+  background: rgba(58, 28, 12, 0.8);
+  border-color: rgba(235, 188, 132, 0.6);
+}
+
+.video-caption {
+  position: fixed;
+  left: 26px;
+  bottom: 24px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(8px);
+  transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.video-caption.visible {
+  opacity: 0.9;
+  transform: translateY(0);
+}
+
+.caption-subtitle {
+  font-size: 11px;
+  letter-spacing: 1.6px;
+  text-transform: uppercase;
+  color: rgba(232, 195, 145, 0.75);
+}
+
+.caption-title {
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.3px;
+  color: #fff3e2;
+}
+
+/* Minimal loader */
+.loader {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  background: #140b07;
+  transition: opacity 0.6s ease, visibility 0.6s ease;
+}
+
+.loader.hidden {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.loader-ring {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid rgba(235, 188, 132, 0.16);
+  border-top-color: #d99a52;
+  animation: spin 0.9s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 768px) {
+  .brand-logos {
+    top: 14px;
+    left: 14px;
+    padding: 6px 10px;
+    gap: 10px;
+  }
+
+  .brand-logos img {
+    height: 16px;
+    max-width: 72px;
+  }
+}

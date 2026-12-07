@@ -1,0 +1,49 @@
+{
+  "projectTitle": "Coffee Orbit",
+  "credits": "Idea creativa y desarrollo: Lozano en conjunto con Devin",
+  "theme": "coffee-steam",
+  "availableThemes": ["coffee-steam", "coffee-liquid"],
+  "logos": [
+    {
+      "src": "assets/logos/logo1.svg",
+      "alt": "Marca 1",
+      "visible": true
+    },
+    {
+      "src": "assets/logos/logo2.svg",
+      "alt": "Marca 2",
+      "visible": true
+    }
+  ],
+  "videos": [
+    {
+      "id": "phone-1",
+      "title": "Origen & Tueste",
+      "subtitle": "Referencia 01",
+      "src": "assets/videos/video1.mp4"
+    },
+    {
+      "id": "phone-2",
+      "title": "Ritual Espresso",
+      "subtitle": "Referencia 02",
+      "src": "assets/videos/video2.mp4"
+    },
+    {
+      "id": "phone-3",
+      "title": "Crema & Aroma",
+      "subtitle": "Referencia 03",
+      "src": "assets/videos/video3.mp4"
+    }
+  ],
+  "audio": {
+    "enabled": true,
+    "src": "assets/audio/coffee-ambient.mp3",
+    "volume": 0.16
+  },
+  "scene": {
+    "backgroundColor": "#140b07",
+    "glowColor": "#5c2e12",
+    "orbitSpeed": 0.14,
+    "parallaxStrength": 0.45
+  }
+}

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<!--
+  Coffee Orbit — Experiencia 3D Interactiva
+  Idea creativa y desarrollo: Lozano en conjunto con Devin.
+-->
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="author" content="Lozano en conjunto con Devin" />
+  <title>Coffee Orbit — Interactive 3D Showcase</title>
+  <link rel="stylesheet" href="css/styles.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.170.0/examples/jsm/",
+        "gsap": "https://cdn.jsdelivr.net/npm/gsap@3.12.5/index.js"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="scene-container" aria-label="Escenario 3D interactivo de café"></div>
+
+  <!-- Subtle dual-logo slot (top-left, configurable in config.json) -->
+  <header id="brand-logos" class="brand-logos" aria-label="Logos de marca"></header>
+
+  <!-- Focused phone overlay controls (shown only while watching a video) -->
+  <div id="video-caption" class="video-caption" aria-live="polite">
+    <span id="caption-subtitle" class="caption-subtitle"></span>
+    <span id="caption-title" class="caption-title"></span>
+  </div>
+
+  <button id="btn-close-video" class="btn-close-video" type="button" title="Volver a la órbita (ESC)">
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="18" y1="6" x2="6" y2="18" />
+      <line x1="6" y1="6" x2="18" y2="18" />
+    </svg>
+    <span>Volver</span>
+  </button>
+
+  <!-- Subtle minimal controls (bottom-right) -->
+  <div class="hud-controls">
+    <button id="btn-sound" class="hud-btn hud-btn-pill" type="button" title="Sonido sutil de café (tecla M)" aria-label="Activar o silenciar sonido">
+      <svg class="icon-sound-on" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+        <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+        <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+      </svg>
+      <svg class="icon-sound-off" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+        <line x1="23" y1="9" x2="17" y2="15" />
+        <line x1="17" y1="9" x2="23" y2="15" />
+      </svg>
+      <span id="sound-label">Sonido</span>
+    </button>
+
+    <button id="btn-fullscreen" class="hud-btn hud-btn-pill" type="button" title="Pantalla completa (tecla F)" aria-label="Pantalla completa">
+      <svg class="icon-enter" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/>
+      </svg>
+      <svg class="icon-exit" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 3v3a2 2 0 0 1-2 2H3m18 0h-3a2 2 0 0 1-2-2V3m0 18v-3a2 2 0 0 1 2-2h3M3 16h3a2 2 0 0 1 2 2v3"/>
+      </svg>
+      <span id="fullscreen-label">Pantalla completa</span>
+    </button>
+  </div>
+
+  <!-- Minimal loading fade -->
+  <div id="loader" class="loader">
+    <div class="loader-ring"></div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
