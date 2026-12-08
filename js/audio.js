@@ -4,7 +4,8 @@
  */
 
 export function createCoffeeAudio(audioConfig = {}) {
-  const baseVolume = audioConfig.volume ?? 0.16;
+  // Normalized slider level (0..1); default ~0.35 so user has plenty of headroom to turn it up
+  let volumeLevel = Math.max(0, Math.min(1, audioConfig.volume != null ? audioConfig.volume * 2.2 : 0.35));
   let enabled = audioConfig.enabled !== false;
   let isUnlocked = false;
   let isMuted = false;
@@ -150,27 +151,29 @@ export function createCoffeeAudio(audioConfig = {}) {
     scheduleBar();
   }
 
-  function applyGain(fadeSec = 0.65) {
-    const target = !enabled || isMuted || !isUnlocked
+  function applyGain(fadeSec = 0.35) {
+    const effective = !enabled || isMuted || !isUnlocked || volumeLevel <= 0
       ? 0
       : isDucked
-        ? baseVolume * 0.12
-        : baseVolume;
+        ? volumeLevel * 0.12
+        : volumeLevel;
 
     if (usingCustomFile && customAudio) {
-      customAudio.volume = Math.max(0, Math.min(1, target));
-      if (target > 0 && customAudio.paused) {
+      customAudio.volume = Math.max(0, Math.min(1, effective));
+      if (effective > 0 && customAudio.paused) {
         customAudio.play().catch(() => {});
-      } else if (target === 0 && !customAudio.paused) {
+      } else if (effective === 0 && !customAudio.paused) {
         customAudio.pause();
       }
       return;
     }
 
     if (ctx && masterGain) {
+      // Scale synthesized Rhodes bus cleanly up to 0.85 gain at 100% slider
+      const synthGain = effective * 0.85;
       const now = ctx.currentTime;
       masterGain.gain.cancelScheduledValues(now);
-      masterGain.gain.setTargetAtTime(target, now, fadeSec * 0.35);
+      masterGain.gain.setTargetAtTime(synthGain, now, Math.max(0.03, fadeSec * 0.3));
     }
   }
 
@@ -209,19 +212,39 @@ export function createCoffeeAudio(audioConfig = {}) {
     applyGain(0.4);
   }
 
+  function setVolume(level) {
+    volumeLevel = Math.max(0, Math.min(1, level));
+    if (volumeLevel > 0) {
+      isMuted = false;
+      if (!isUnlocked) {
+        unlock();
+        return;
+      }
+    } else {
+      isMuted = true;
+    }
+    applyGain(0.12);
+  }
+
+  function getVolume() {
+    return isMuted ? 0 : volumeLevel;
+  }
+
   function toggleMute() {
     if (!isUnlocked) {
       isMuted = false;
+      if (volumeLevel <= 0) volumeLevel = 0.35;
       unlock();
       return !isMuted;
     }
     isMuted = !isMuted;
-    applyGain(0.35);
+    if (!isMuted && volumeLevel <= 0) volumeLevel = 0.35;
+    applyGain(0.25);
     return !isMuted;
   }
 
   function isActive() {
-    return enabled && isUnlocked && !isMuted;
+    return enabled && isUnlocked && !isMuted && volumeLevel > 0;
   }
 
   function dispose() {
@@ -239,6 +262,8 @@ export function createCoffeeAudio(audioConfig = {}) {
   return {
     unlock,
     setDucked,
+    setVolume,
+    getVolume,
     toggleMute,
     isActive,
     dispose,

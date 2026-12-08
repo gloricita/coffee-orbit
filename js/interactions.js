@@ -6,13 +6,14 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 
-export function createInteractions({ camera, domElement, phoneOrbit, audio }) {
+export function createInteractions({ camera, domElement, phoneOrbit, audio, onFocusChange }) {
   const raycaster = new THREE.Raycaster();
   const pointerNdc = new THREE.Vector2();
 
   let activeItem = null;
   let hoveredItem = null;
   let isTransitioning = false;
+  let activeVideoVolume = 0.85;
 
   const closeBtn = document.getElementById('btn-close-video');
   const videoCaption = document.getElementById('video-caption');
@@ -69,16 +70,18 @@ export function createInteractions({ camera, domElement, phoneOrbit, audio }) {
     // Gently duck ambient coffee liquid sound so video audio takes center stage
     audio?.setDucked(true);
 
-    // Prepare selected video: restart from 0, unmute, play once (auto-returns on ended)
+    // Prepare selected video: restart from 0, unmute at current video volume, play once
     const video = item.videoEl;
     video.loop = false;
-    video.muted = false;
+    video.volume = activeVideoVolume;
+    video.muted = activeVideoVolume <= 0;
     video.currentTime = 0;
     video.play().catch(() => {
       // Fallback if browser requires muted playback
       video.muted = true;
       video.play().catch(() => {});
     });
+    onFocusChange?.(true);
 
     const onEnded = () => {
       if (activeItem === item) {
@@ -143,6 +146,7 @@ export function createInteractions({ camera, domElement, phoneOrbit, audio }) {
 
     // Restore subtle coffee ambient sound
     audio?.setDucked(false);
+    onFocusChange?.(false);
 
     // Animate smoothly back to the phone's live orbital slot
     const target = phoneOrbit.getOrbitTransform(item);
@@ -220,9 +224,23 @@ export function createInteractions({ camera, domElement, phoneOrbit, audio }) {
     }
   });
 
+  function setActiveVideoVolume(level) {
+    activeVideoVolume = Math.max(0, Math.min(1, level));
+    if (activeItem) {
+      activeItem.videoEl.volume = activeVideoVolume;
+      activeItem.videoEl.muted = activeVideoVolume <= 0;
+    }
+  }
+
+  function getActiveVideoVolume() {
+    return activeVideoVolume;
+  }
+
   return {
     focusPhone,
     returnToOrbit,
     hasActivePhone: () => Boolean(activeItem),
+    setActiveVideoVolume,
+    getActiveVideoVolume,
   };
 }

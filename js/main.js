@@ -110,41 +110,85 @@ function setupFullscreenButton() {
   });
 }
 
-function setupSoundButton(audio) {
+function setupSoundControl(audio, getInteractions) {
+  const wrapper = document.getElementById('sound-control');
   const btn = document.getElementById('btn-sound');
   const label = document.getElementById('sound-label');
-  if (!btn) return;
+  const slider = document.getElementById('volume-slider');
+  if (!wrapper || !btn) return { sync: () => {} };
 
   const sync = () => {
-    const active = audio.isActive();
-    btn.classList.toggle('is-sound-on', active);
-    if (label) label.textContent = active ? 'Sonido' : 'Silencio';
+    const interactions = getInteractions?.();
+    const videoActive = Boolean(interactions?.hasActivePhone());
+
+    if (videoActive) {
+      const vol = interactions.getActiveVideoVolume();
+      const on = vol > 0;
+      wrapper.classList.toggle('is-sound-on', on);
+      if (label) label.textContent = on ? 'Video' : 'Silencio';
+      if (slider) slider.value = String(Math.round(vol * 100));
+    } else {
+      const on = audio.isActive();
+      wrapper.classList.toggle('is-sound-on', on);
+      if (label) label.textContent = on ? 'Música' : 'Silencio';
+      if (slider) slider.value = String(Math.round(audio.getVolume() * 100));
+    }
   };
 
-  // Unlock ambient sound automatically on first gesture anywhere outside the mute button
+  // Unlock ambient music automatically on first gesture anywhere outside the sound control
   const unlockOnce = async (e) => {
-    if (btn.contains(e.target)) return;
+    if (wrapper.contains(e.target)) return;
     window.removeEventListener('pointerdown', unlockOnce);
     await audio.unlock();
     sync();
   };
   window.addEventListener('pointerdown', unlockOnce);
 
-  btn.addEventListener('click', async (e) => {
+  btn.addEventListener('click', (e) => {
     e.stopPropagation();
     window.removeEventListener('pointerdown', unlockOnce);
-    audio.toggleMute();
+    const interactions = getInteractions?.();
+    if (interactions?.hasActivePhone()) {
+      const cur = interactions.getActiveVideoVolume();
+      interactions.setActiveVideoVolume(cur > 0 ? 0 : 0.85);
+    } else {
+      audio.toggleMute();
+    }
     sync();
   });
 
+  if (slider) {
+    slider.addEventListener('pointerdown', (e) => e.stopPropagation());
+    slider.addEventListener('click', (e) => e.stopPropagation());
+    slider.addEventListener('input', (e) => {
+      e.stopPropagation();
+      window.removeEventListener('pointerdown', unlockOnce);
+      const level = Number(slider.value) / 100;
+      const interactions = getInteractions?.();
+      if (interactions?.hasActivePhone()) {
+        interactions.setActiveVideoVolume(level);
+      } else {
+        audio.setVolume(level);
+      }
+      sync();
+    });
+  }
+
   window.addEventListener('keydown', (e) => {
     if (e.key.toLowerCase() === 'm' && !e.metaKey && !e.ctrlKey && !e.altKey) {
-      audio.toggleMute();
+      const interactions = getInteractions?.();
+      if (interactions?.hasActivePhone()) {
+        const cur = interactions.getActiveVideoVolume();
+        interactions.setActiveVideoVolume(cur > 0 ? 0 : 0.85);
+      } else {
+        audio.toggleMute();
+      }
       sync();
     }
   });
 
   sync();
+  return { sync };
 }
 
 function applySceneColors(sceneCfg = {}) {
@@ -233,16 +277,18 @@ async function init() {
   const phoneOrbit = createPhoneOrbit(config.videos || [], orbitSpeed, maxAnisotropy);
   stage.add(phoneOrbit.group);
 
-  // 3. Subtle coffee liquid sound effect
+  // 3. Relaxing ambient music + active-audio volume slider
   const audio = createCoffeeAudio(config.audio);
-  setupSoundButton(audio);
+  let interactions = null;
+  const soundUi = setupSoundControl(audio, () => interactions);
 
   // 4. Phone selection, GSAP focus/return animations, and video playback
-  const interactions = createInteractions({
+  interactions = createInteractions({
     camera,
     domElement: renderer.domElement,
     phoneOrbit,
     audio,
+    onFocusChange: () => soundUi.sync(),
   });
 
   // Smooth mouse parallax

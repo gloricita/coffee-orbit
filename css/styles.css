@@ -138,22 +138,95 @@ body {
   background: rgba(48, 24, 12, 0.7);
 }
 
-/* Sound icon state */
-.hud-btn .icon-sound-on {
+/* Sound pill with inline volume slider */
+.sound-control {
+  height: 36px;
+  padding: 0 14px 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(235, 188, 132, 0.22);
+  background: rgba(20, 11, 7, 0.48);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  transition: border-color 0.2s ease, background 0.2s ease;
+}
+
+.sound-control:hover,
+.sound-control.is-sound-on {
+  border-color: rgba(235, 188, 132, 0.42);
+  background: rgba(38, 19, 10, 0.62);
+}
+
+.sound-toggle {
+  border: none;
+  background: transparent;
+  color: rgba(243, 230, 216, 0.88);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 12px;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  padding: 0;
+}
+
+.sound-toggle:hover {
+  color: #fff6ea;
+}
+
+.sound-control .icon-sound-on {
   display: none;
 }
 
-.hud-btn.is-sound-on .icon-sound-on {
+.sound-control.is-sound-on .icon-sound-on {
   display: block;
 }
 
-.hud-btn.is-sound-on .icon-sound-off {
+.sound-control.is-sound-on .icon-sound-off {
   display: none;
 }
 
-.hud-btn.is-sound-on {
-  border-color: rgba(235, 188, 132, 0.42);
+.sound-control.is-sound-on .sound-toggle {
   color: #ffe8c8;
+}
+
+.volume-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 72px;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(235, 188, 132, 0.28);
+  outline: none;
+  cursor: pointer;
+}
+
+.volume-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #e8b574;
+  border: 1px solid #fff3e2;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  transition: transform 0.15s ease;
+}
+
+.volume-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.18);
+}
+
+.volume-slider::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #e8b574;
+  border: 1px solid #fff3e2;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.45);
+  cursor: pointer;
 }
 
 /* Focused phone close button & subtle caption */
