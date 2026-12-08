@@ -12,7 +12,7 @@
   ],
   "themeOptions": {
     "stars": {
-      "colors": ["#ffd97d", "#fff3c4", "#a8c7ff", "#f5b963"],
+      "colors": ["#ffd45c", "#ffe794", "#ffbe42", "#fff2c2"],
       "count": 22
     },
     "petals": {
