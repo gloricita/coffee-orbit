@@ -5,8 +5,8 @@
 
 import { createCoffeeSteamTheme } from './coffeeSteamTheme.js';
 import { createCoffeeTheme } from './coffeeTheme.js';
-import { createStarsTheme } from './starsTheme.js';
-import { createPetalsTheme } from './petalsTheme.js';
+import { createStarsTheme } from './starsTheme.js?v=2';
+import { createPetalsTheme } from './petalsTheme.js?v=2';
 import { createColorLightsTheme } from './colorLightsTheme.js';
 import { createCustomAssetTheme } from './customAssetTheme.js';
 
