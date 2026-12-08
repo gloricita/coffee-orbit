@@ -5,7 +5,7 @@
 
 import * as THREE from 'three';
 import gsap from 'gsap';
-import { createTheme } from './themes/index.js';
+import { createTheme, THEME_CATALOG, getThemeMeta } from './themes/index.js';
 import { createPhoneOrbit } from './phones.js';
 import { createCoffeeAudio } from './audio.js';
 import { createInteractions } from './interactions.js';
@@ -191,10 +191,13 @@ function setupSoundControl(audio, getInteractions) {
   return { sync };
 }
 
-function applySceneColors(sceneCfg = {}) {
+function applySceneColors(sceneCfg = {}, scene = null) {
   const root = document.documentElement;
   if (sceneCfg.backgroundColor) {
     root.style.setProperty('--bg-color', sceneCfg.backgroundColor);
+    if (scene?.fog) {
+      scene.fog.color.set(sceneCfg.backgroundColor);
+    }
   }
   if (sceneCfg.glowColor) {
     const c = new THREE.Color(sceneCfg.glowColor);
@@ -205,12 +208,150 @@ function applySceneColors(sceneCfg = {}) {
   }
 }
 
+function setupThemeStudio({ initialTheme, initialColors, onSelectTheme, onColorsChange, onCustomFile }) {
+  const panel = document.getElementById('theme-studio');
+  const closeBtn = document.getElementById('btn-close-studio');
+  const grid = document.getElementById('studio-themes');
+  const bgInput = document.getElementById('studio-bg-color');
+  const glowInput = document.getElementById('studio-glow-color');
+  const fileInput = document.getElementById('studio-custom-file');
+  const copyBtn = document.getElementById('btn-copy-config');
+  if (!panel || !grid) return;
+
+  let currentTheme = initialTheme;
+  let currentBg = initialColors.backgroundColor;
+  let currentGlow = initialColors.glowColor;
+  let currentCustomName = '';
+
+  const buttons = new Map();
+  Object.values(THEME_CATALOG).forEach((entry) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'studio-theme-btn';
+    btn.textContent = entry.label;
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      currentTheme = entry.id;
+      currentBg = entry.backgroundColor;
+      currentGlow = entry.glowColor;
+      if (bgInput) bgInput.value = currentBg;
+      if (glowInput) glowInput.value = currentGlow;
+      syncActive();
+      onSelectTheme(entry.id, { backgroundColor: currentBg, glowColor: currentGlow });
+    });
+    grid.appendChild(btn);
+    buttons.set(entry.id, btn);
+  });
+
+  const syncActive = () => {
+    buttons.forEach((btn, id) => {
+      btn.classList.toggle('is-active', id === currentTheme);
+    });
+  };
+
+  if (bgInput) {
+    bgInput.value = currentBg;
+    bgInput.addEventListener('input', (e) => {
+      e.stopPropagation();
+      currentBg = bgInput.value;
+      onColorsChange({ backgroundColor: currentBg, glowColor: currentGlow });
+    });
+  }
+
+  if (glowInput) {
+    glowInput.value = currentGlow;
+    glowInput.addEventListener('input', (e) => {
+      e.stopPropagation();
+      currentGlow = glowInput.value;
+      onColorsChange({ backgroundColor: currentBg, glowColor: currentGlow });
+    });
+  }
+
+  if (fileInput) {
+    fileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      currentCustomName = file.name;
+      currentTheme = 'custom';
+      syncActive();
+      const blobUrl = URL.createObjectURL(file);
+      const isModel = /\.(glb|gltf)$/i.test(file.name);
+      onCustomFile({ src: blobUrl, type: isModel ? 'model' : 'image' });
+    });
+  }
+
+  if (copyBtn) {
+    copyBtn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const snippet = {
+        theme: currentTheme,
+        scene: {
+          backgroundColor: currentBg,
+          glowColor: currentGlow,
+        },
+        ...(currentTheme === 'custom' && currentCustomName
+          ? { themeOptions: { custom: { src: `assets/custom/${currentCustomName}` } } }
+          : {}),
+      };
+      try {
+        await navigator.clipboard.writeText(JSON.stringify(snippet, null, 2));
+        copyBtn.textContent = '¡Copiado!';
+        setTimeout(() => {
+          copyBtn.textContent = 'Copiar ajuste para config.json';
+        }, 1600);
+      } catch {
+        copyBtn.textContent = 'Copia desde consola';
+      }
+    });
+  }
+
+  panel.addEventListener('pointerdown', (e) => e.stopPropagation());
+  panel.addEventListener('click', (e) => e.stopPropagation());
+
+  const toggle = () => {
+    panel.hidden = !panel.hidden;
+  };
+  if (closeBtn) {
+    closeBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      panel.hidden = true;
+    });
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.key.toLowerCase() === 't' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      toggle();
+    }
+  });
+
+  const params = new URLSearchParams(window.location.search);
+  if (params.get('panel') === '1' || params.get('edit') === '1') {
+    panel.hidden = false;
+  }
+
+  syncActive();
+}
+
 async function init() {
   const config = await loadConfig();
   if (config.projectTitle) {
     document.title = config.projectTitle;
   }
-  applySceneColors(config.scene);
+
+  // Allow instant theme preview via URL query (?theme=stars, ?theme=petals, ?theme=color-lights, ?theme=custom)
+  const urlParams = new URLSearchParams(window.location.search);
+  const urlTheme = urlParams.get('theme');
+  const activeThemeId = urlTheme && THEME_CATALOG[urlTheme] ? urlTheme : config.theme || 'coffee-steam';
+  const themeMeta = getThemeMeta(activeThemeId);
+
+  const initialBg = urlTheme
+    ? urlParams.get('bg') || themeMeta.backgroundColor
+    : config.scene?.backgroundColor || themeMeta.backgroundColor;
+  const initialGlow = urlTheme
+    ? urlParams.get('glow') || themeMeta.glowColor
+    : config.scene?.glowColor || themeMeta.glowColor;
+
+  applySceneColors({ backgroundColor: initialBg, glowColor: initialGlow });
 
   renderBrandLogos(config.logos);
   setupFullscreenButton();
@@ -234,7 +375,7 @@ async function init() {
 
   // Scene & Camera
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(config.scene?.backgroundColor || '#140b07', 0.042);
+  scene.fog = new THREE.FogExp2(initialBg, 0.042);
 
   const camera = new THREE.PerspectiveCamera(40, width / height, 0.1, 60);
   camera.position.set(0, 0.15, 7.6);
@@ -267,9 +408,37 @@ async function init() {
   const stage = new THREE.Group();
   scene.add(stage);
 
-  // 1. Modular swappable theme (coffee liquid, roasted beans, particles)
-  const theme = createTheme(config.theme, { scene, renderer, config });
+  // 1. Modular swappable theme (coffee, stars, petals, color-lights, or custom 3D model/image)
+  let theme = createTheme(activeThemeId, { scene, renderer, config });
   stage.add(theme.group);
+
+  let activeBlobUrl = null;
+  const switchTheme = (nextThemeId, colors, customOverride = null) => {
+    if (theme) {
+      stage.remove(theme.group);
+      theme.dispose?.();
+    }
+    if (activeBlobUrl && (!customOverride || customOverride.src !== activeBlobUrl)) {
+      URL.revokeObjectURL(activeBlobUrl);
+      activeBlobUrl = null;
+    }
+    if (customOverride?.src?.startsWith('blob:')) {
+      activeBlobUrl = customOverride.src;
+    }
+    theme = createTheme(nextThemeId, { scene, renderer, config, customOverride });
+    stage.add(theme.group);
+    if (colors) {
+      applySceneColors(colors, scene);
+    }
+  };
+
+  setupThemeStudio({
+    initialTheme: activeThemeId,
+    initialColors: { backgroundColor: initialBg, glowColor: initialGlow },
+    onSelectTheme: (themeId, colors) => switchTheme(themeId, colors),
+    onColorsChange: (colors) => applySceneColors(colors, scene),
+    onCustomFile: (customOverride) => switchTheme('custom', null, customOverride),
+  });
 
   // 2. Orbiting 3D smartphones with crisp anisotropic VideoTexture
   const orbitSpeed = config.scene?.orbitSpeed ?? 0.24;

@@ -2,7 +2,34 @@
   "projectTitle": "Coffee Orbit",
   "credits": "Idea creativa y desarrollo: Lozano en conjunto con Devin",
   "theme": "coffee-steam",
-  "availableThemes": ["coffee-steam", "coffee-liquid"],
+  "availableThemes": [
+    "coffee-steam",
+    "coffee-liquid",
+    "stars",
+    "petals",
+    "color-lights",
+    "custom"
+  ],
+  "themeOptions": {
+    "stars": {
+      "colors": ["#ffd97d", "#fff3c4", "#a8c7ff", "#f5b963"],
+      "count": 22
+    },
+    "petals": {
+      "colors": ["#f7a8b8", "#f26d8a", "#ffd6e0", "#e38ca6", "#fff0f3"],
+      "count": 28
+    },
+    "colorLights": {
+      "colors": ["#ff4fd8", "#38e8ff", "#ffb84d", "#9b6bff", "#4dffb8"],
+      "count": 24
+    },
+    "custom": {
+      "src": "assets/custom/mi-objeto.glb",
+      "count": 16,
+      "scale": 0.72,
+      "spin": true
+    }
+  },
   "logos": [
     {
       "src": "assets/logos/logo1.svg",

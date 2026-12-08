@@ -70,6 +70,40 @@
     </button>
   </div>
 
+  <!-- Hidden Theme & Color Studio (toggle with key T or ?panel=1) -->
+  <aside id="theme-studio" class="theme-studio" aria-label="Selector de temas y fondo" hidden>
+    <div class="studio-header">
+      <span class="studio-title">Biblioteca de temas</span>
+      <button id="btn-close-studio" class="studio-close" type="button" aria-label="Cerrar panel">&times;</button>
+    </div>
+
+    <div id="studio-themes" class="studio-themes"></div>
+
+    <div class="studio-section">
+      <label class="studio-label">Colores de fondo</label>
+      <div class="studio-colors">
+        <label class="color-chip">
+          <input id="studio-bg-color" type="color" value="#140b07" />
+          <span>Fondo</span>
+        </label>
+        <label class="color-chip">
+          <input id="studio-glow-color" type="color" value="#5c2e12" />
+          <span>Brillo</span>
+        </label>
+      </div>
+    </div>
+
+    <div class="studio-section">
+      <label class="studio-label" for="studio-custom-file">Probar modelo 3D (.glb) o imagen (.png)</label>
+      <input id="studio-custom-file" class="studio-file-input" type="file" accept=".glb,.gltf,.png,.webp,.svg,.jpg,.jpeg" />
+      <p id="studio-custom-hint" class="studio-hint">Para dejarlo fijo, guarda tu archivo en <code>assets/custom/</code> y pon su nombre en <code>config.json</code>.</p>
+    </div>
+
+    <div class="studio-actions">
+      <button id="btn-copy-config" class="studio-btn" type="button">Copiar ajuste para config.json</button>
+    </div>
+  </aside>
+
   <!-- Minimal loading fade -->
   <div id="loader" class="loader">
     <div class="loader-ring"></div>
