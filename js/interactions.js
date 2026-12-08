@@ -91,10 +91,20 @@ export function createInteractions({ camera, domElement, phoneOrbit, audio, onFo
     item._onEnded = onEnded;
     video.addEventListener('ended', onEnded, { once: true });
 
-    // Responsive focus distance so entire phone silhouette floats cleanly with breathing room
-    const isNarrow = window.innerWidth < 768;
-    const targetZ = isNarrow ? 2.65 : 3.15;
-    const targetScale = isNarrow ? 0.92 : 1.02;
+    // Responsive focus distance relative to live camera Z & aspect ratio so the phone always fits cleanly
+    const getFocusPose = () => {
+      const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+      const aspect = Math.max(camera.aspect || 1, 0.35);
+      // Fit phone height (~2.38) inside ~70% of viewport height and width (~1.16) inside ~76% of viewport width
+      const distForHeight = 2.38 / (2 * tanHalfFov * 0.70);
+      const distForWidth = 1.16 / (2 * tanHalfFov * aspect * 0.76);
+      const dist = Math.max(4.45, distForHeight, distForWidth);
+      const targetZ = camera.position.z - dist;
+      const targetY = aspect < 0.85 ? 0.14 : 0.08;
+      return { targetZ, targetY, targetScale: 1.0 };
+    };
+
+    const { targetZ, targetY, targetScale } = getFocusPose();
 
     gsap.killTweensOf([item.group.position, item.group.rotation, item.group.scale]);
 
@@ -106,7 +116,7 @@ export function createInteractions({ camera, domElement, phoneOrbit, audio, onFo
     });
 
     // Bring selected phone front and center
-    tl.to(item.group.position, { x: 0, y: 0.08, z: targetZ }, 0);
+    tl.to(item.group.position, { x: 0, y: targetY, z: targetZ }, 0);
     tl.to(item.group.rotation, { x: 0, y: 0, z: 0 }, 0);
     tl.to(item.group.scale, { x: targetScale, y: targetScale, z: targetScale }, 0);
 
@@ -236,11 +246,23 @@ export function createInteractions({ camera, domElement, phoneOrbit, audio, onFo
     return activeVideoVolume;
   }
 
+  function syncFocusedLayout() {
+    if (!activeItem || isTransitioning) return;
+    const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const aspect = Math.max(camera.aspect || 1, 0.35);
+    const distForHeight = 2.38 / (2 * tanHalfFov * 0.70);
+    const distForWidth = 1.16 / (2 * tanHalfFov * aspect * 0.76);
+    const dist = Math.max(4.45, distForHeight, distForWidth);
+    activeItem.group.position.z = camera.position.z - dist;
+    activeItem.group.position.y = aspect < 0.85 ? 0.14 : 0.08;
+  }
+
   return {
     focusPhone,
     returnToOrbit,
     hasActivePhone: () => Boolean(activeItem),
     setActiveVideoVolume,
     getActiveVideoVolume,
+    syncFocusedLayout,
   };
 }

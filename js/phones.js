@@ -205,10 +205,18 @@ export function createPhoneOrbit(videosConfig, orbitSpeed = 0.28, maxAnisotropy 
   orbitGroup.name = 'PhoneOrbitGroup';
 
   const shared = createSharedPhoneAssets();
-  const radiusX = 2.22;
-  const radiusZ = 1.45;
-  const tiltY = 0.52;
+  let radiusX = 2.22;
+  let radiusZ = 1.45;
+  let tiltY = 0.52;
   let lastElapsed = 0;
+
+  function setViewport(aspect) {
+    const t = THREE.MathUtils.clamp((1.15 - aspect) / (1.15 - 0.48), 0, 1);
+    radiusX = THREE.MathUtils.lerp(2.22, 1.52, t);
+    radiusZ = THREE.MathUtils.lerp(1.45, 1.25, t);
+    tiltY = THREE.MathUtils.lerp(0.52, 0.88, t);
+    return { radiusX, radiusZ, tiltY };
+  }
 
   const items = videosConfig.slice(0, 3).map((cfg, idx) => {
     const phone = buildPhoneMesh(cfg, idx, maxAnisotropy, shared);
@@ -293,5 +301,5 @@ export function createPhoneOrbit(videosConfig, orbitSpeed = 0.28, maxAnisotropy 
     });
   }
 
-  return { group: orbitGroup, items, update, getOrbitTransform };
+  return { group: orbitGroup, items, update, getOrbitTransform, setViewport };
 }

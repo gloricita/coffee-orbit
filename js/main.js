@@ -301,16 +301,35 @@ async function init() {
     pointer.y = (e.clientY / window.innerHeight) * 2 - 1;
   });
 
-  // Crisp responsive resize (handles both window resize and iframe/container resize)
+  // Crisp responsive resize & mobile-friendly 3D framing (desktop, tablet, portrait/landscape mobile)
+  const baseFogDensity = 0.042;
+  const applyResponsiveCamera = (w, h) => {
+    const aspect = w / h;
+    camera.aspect = aspect;
+    const { radiusX, radiusZ } = phoneOrbit.setViewport(aspect);
+
+    const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    // Ensure the full horizontal orbit width (radiusX + phone half-width + breathing margin) fits on narrow screens
+    const orbitHalfSpan = radiusX + 0.82;
+    const neededZForWidth = orbitHalfSpan / (Math.max(aspect, 0.35) * tanHalfFov) + radiusZ * 0.35;
+    const targetCamZ = Math.max(7.6, Math.min(14.5, neededZForWidth));
+    camera.position.z = targetCamZ;
+    camera.updateProjectionMatrix();
+
+    // Keep fog consistent when camera pulls back on tall portrait screens
+    scene.fog.density = baseFogDensity * (7.6 / targetCamZ);
+    interactions?.syncFocusedLayout?.();
+  };
+
   const handleResize = () => {
     const w = container.clientWidth || window.innerWidth;
     const h = container.clientHeight || window.innerHeight;
     if (w <= 0 || h <= 0) return;
-    camera.aspect = w / h;
-    camera.updateProjectionMatrix();
+    applyResponsiveCamera(w, h);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(w, h, false);
   };
+  applyResponsiveCamera(width, height);
   window.addEventListener('resize', handleResize);
   if (typeof ResizeObserver !== 'undefined') {
     new ResizeObserver(handleResize).observe(container);

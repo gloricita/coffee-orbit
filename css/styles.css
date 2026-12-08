@@ -29,10 +29,12 @@ body {
   inset: 0;
   width: 100vw;
   height: 100vh;
+  height: 100dvh;
   background:
     radial-gradient(circle at 50% 48%, var(--bg-glow) 0%, rgba(15, 8, 5, 0.72) 58%, var(--bg-color) 100%),
     repeating-radial-gradient(circle at 0 0, rgba(255, 196, 130, 0.018) 0 1px, transparent 1px 42px);
   background-color: var(--bg-color);
+  touch-action: manipulation;
 }
 
 #scene-container canvas {
@@ -333,7 +335,7 @@ body {
 
 @media (max-width: 768px) {
   .brand-logos {
-    top: 14px;
+    top: max(14px, env(safe-area-inset-top));
     left: 14px;
     padding: 6px 10px;
     gap: 10px;
@@ -342,5 +344,53 @@ body {
   .brand-logos img {
     height: 16px;
     max-width: 72px;
+  }
+
+  .btn-close-video {
+    top: max(14px, env(safe-area-inset-top));
+    right: 14px;
+    height: 34px;
+    padding: 0 12px;
+    font-size: 12px;
+  }
+
+  .hud-controls {
+    left: 14px;
+    right: 14px;
+    bottom: max(14px, env(safe-area-inset-bottom));
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .sound-control {
+    flex: 1;
+    max-width: 240px;
+    padding: 0 12px 0 10px;
+    gap: 8px;
+  }
+
+  .volume-slider {
+    flex: 1;
+    min-width: 64px;
+    width: auto;
+  }
+
+  .hud-btn-pill {
+    padding: 0;
+    width: 36px;
+  }
+
+  #fullscreen-label {
+    display: none;
+  }
+
+  .video-caption {
+    left: 16px;
+    right: 16px;
+    bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+
+  .caption-title {
+    font-size: 14px;
   }
 }
