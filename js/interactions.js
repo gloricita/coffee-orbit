@@ -86,20 +86,41 @@ export function createInteractions({ camera, domElement, phoneOrbit, audio, onFo
 
     if (nativePlayer) {
       nativePlayer.onended = null;
-      if (nativePlayer.dataset.currentSrc !== item.config.src) {
+      const srcChanged = nativePlayer.dataset.currentSrc !== item.config.src;
+      if (srcChanged) {
         nativePlayer.src = item.config.src;
         nativePlayer.dataset.currentSrc = item.config.src;
+      } else if (nativePlayer.readyState >= 1) {
+        try {
+          nativePlayer.currentTime = 0;
+        } catch {
+          // ignore seek error if not yet seekable
+        }
       }
       nativePlayer.loop = false;
       nativePlayer.volume = activeVideoVolume;
       nativePlayer.muted = activeVideoVolume <= 0;
-      nativePlayer.currentTime = 0;
       nativePlayer.addEventListener('ended', onEnded, { once: true });
-      // Start playback synchronously inside the click gesture so Chrome/Meet never blocks audio
-      nativePlayer.play().catch(() => {
-        nativePlayer.muted = true;
-        nativePlayer.play().catch(() => {});
-      });
+
+      // Start playback synchronously inside the click gesture with full audio enabled
+      const startPlayback = () => {
+        if (activeItem !== item) return;
+        nativePlayer.volume = activeVideoVolume;
+        nativePlayer.muted = activeVideoVolume <= 0;
+        const p = nativePlayer.play();
+        if (p && typeof p.catch === 'function') {
+          p.catch((err) => {
+            if (activeItem !== item) return;
+            // Only fall back to muted if browser explicitly blocked unmuted autoplay
+            if (err && err.name === 'NotAllowedError') {
+              nativePlayer.muted = true;
+              nativePlayer.play().catch(() => {});
+            }
+          });
+        }
+      };
+
+      startPlayback();
     }
     onFocusChange?.(true);
 
@@ -256,11 +277,21 @@ export function createInteractions({ camera, domElement, phoneOrbit, audio, onFo
     closeBtn.addEventListener('click', () => returnToOrbit());
   }
 
-  // Click empty area around the native video phone to return to orbit
+  // Click empty area around the native video phone to return to orbit;
+  // clicking the video itself guarantees audio is unmuted/playing if paused
   if (videoStage) {
     videoStage.addEventListener('click', (e) => {
-      if (activeItem && videoStagePhone && !videoStagePhone.contains(e.target)) {
+      if (!activeItem) return;
+      if (videoStagePhone && !videoStagePhone.contains(e.target)) {
         returnToOrbit();
+      } else if (nativePlayer) {
+        if (nativePlayer.muted && activeVideoVolume > 0) {
+          nativePlayer.muted = false;
+          nativePlayer.volume = activeVideoVolume;
+        }
+        if (nativePlayer.paused) {
+          nativePlayer.play().catch(() => {});
+        }
       }
     });
   }

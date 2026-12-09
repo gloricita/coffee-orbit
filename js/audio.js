@@ -115,6 +115,7 @@ export function createCoffeeAudio(audioConfig = {}) {
   }
 
   function buildLoungeMusic() {
+    if (ctx) return;
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
 
@@ -147,8 +148,12 @@ export function createCoffeeAudio(audioConfig = {}) {
     feedback.connect(delay);
     delay.connect(wetGain);
     wetGain.connect(warmFilter);
+  }
 
-    scheduleBar();
+  function startSchedulerIfNeeded() {
+    if (!loopTimer && ctx && ctx.state === 'running') {
+      scheduleBar();
+    }
   }
 
   function applyGain(fadeSec = 0.35) {
@@ -177,34 +182,53 @@ export function createCoffeeAudio(audioConfig = {}) {
     }
   }
 
-  async function tryCustomAudioFile() {
-    if (!audioConfig.src) return false;
+  let checkedCustomFile = false;
+
+  async function trySwitchToCustomAudioFile() {
+    if (checkedCustomFile || !audioConfig.src) return;
+    checkedCustomFile = true;
     try {
       const res = await fetch(audioConfig.src, { method: 'HEAD' });
-      if (!res.ok) return false;
+      if (!res.ok) return;
       customAudio = new Audio(audioConfig.src);
       customAudio.loop = true;
       customAudio.volume = 0;
       usingCustomFile = true;
-      return true;
+      // Fade out synthesized music and switch to user's custom MP3
+      if (ctx && masterGain) {
+        masterGain.gain.setTargetAtTime(0, ctx.currentTime, 0.1);
+      }
+      applyGain(0.5);
     } catch {
-      return false;
+      // No custom MP3 present; continue with built-in lounge piano
     }
   }
 
-  async function unlock() {
-    if (!enabled) return;
-    if (!isUnlocked) {
-      isUnlocked = true;
-      const hasFile = await tryCustomAudioFile();
-      if (!hasFile) {
-        buildLoungeMusic();
-      }
+  function unlock() {
+    if (!enabled) return Promise.resolve();
+    isUnlocked = true;
+
+    // CRITICAL: Create & resume AudioContext SYNCHRONOUSLY inside the user click/tap gesture
+    // (never after an async network fetch, otherwise Chrome blocks audio on remote hosts like GitHub Pages)
+    if (!usingCustomFile) {
+      buildLoungeMusic();
     }
+
     if (ctx && ctx.state === 'suspended') {
-      await ctx.resume().catch(() => {});
+      return ctx
+        .resume()
+        .then(() => {
+          startSchedulerIfNeeded();
+          applyGain(0.6);
+          trySwitchToCustomAudioFile();
+        })
+        .catch(() => {});
     }
-    applyGain(0.8);
+
+    startSchedulerIfNeeded();
+    applyGain(0.6);
+    trySwitchToCustomAudioFile();
+    return Promise.resolve();
   }
 
   function setDucked(ducked) {
