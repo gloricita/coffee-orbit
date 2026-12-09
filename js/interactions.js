@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 
-export function createInteractions({ camera, domElement, phoneOrbit, audio, onFocusChange }) {
+export function createInteractions({ camera, domElement, phoneOrbit, audio, onFocusChange, setRenderPaused }) {
   const raycaster = new THREE.Raycaster();
   const pointerNdc = new THREE.Vector2();
 
@@ -19,6 +19,9 @@ export function createInteractions({ camera, domElement, phoneOrbit, audio, onFo
   const videoCaption = document.getElementById('video-caption');
   const captionTitle = document.getElementById('caption-title');
   const captionSubtitle = document.getElementById('caption-subtitle');
+  const videoStage = document.getElementById('video-stage');
+  const videoStagePhone = document.getElementById('video-stage-phone');
+  const nativePlayer = document.getElementById('native-video-player');
 
   function updatePointer(event) {
     const rect = domElement.getBoundingClientRect();
@@ -67,21 +70,12 @@ export function createInteractions({ camera, domElement, phoneOrbit, audio, onFo
     item.isFocused = true;
     domElement.style.cursor = 'default';
 
-    // Gently duck ambient coffee liquid sound so video audio takes center stage
+    // Gently duck ambient music so video audio takes center stage
     audio?.setDucked(true);
 
-    // Prepare selected video: restart from 0, unmute at current video volume, play once
-    const video = item.videoEl;
-    video.loop = false;
-    video.volume = activeVideoVolume;
-    video.muted = activeVideoVolume <= 0;
-    video.currentTime = 0;
-    video.play().catch(() => {
-      // Fallback if browser requires muted playback
-      video.muted = true;
-      video.play().catch(() => {});
-    });
-    onFocusChange?.(true);
+    // Keep the 3D texture video strictly paused; play in the native hardware-accelerated player instead
+    item.videoEl.pause();
+    item.videoEl.muted = true;
 
     const onEnded = () => {
       if (activeItem === item) {
@@ -89,13 +83,30 @@ export function createInteractions({ camera, domElement, phoneOrbit, audio, onFo
       }
     };
     item._onEnded = onEnded;
-    video.addEventListener('ended', onEnded, { once: true });
+
+    if (nativePlayer) {
+      nativePlayer.onended = null;
+      if (nativePlayer.dataset.currentSrc !== item.config.src) {
+        nativePlayer.src = item.config.src;
+        nativePlayer.dataset.currentSrc = item.config.src;
+      }
+      nativePlayer.loop = false;
+      nativePlayer.volume = activeVideoVolume;
+      nativePlayer.muted = activeVideoVolume <= 0;
+      nativePlayer.currentTime = 0;
+      nativePlayer.addEventListener('ended', onEnded, { once: true });
+      // Start playback synchronously inside the click gesture so Chrome/Meet never blocks audio
+      nativePlayer.play().catch(() => {
+        nativePlayer.muted = true;
+        nativePlayer.play().catch(() => {});
+      });
+    }
+    onFocusChange?.(true);
 
     // Responsive focus distance relative to live camera Z & aspect ratio so the phone always fits cleanly
     const getFocusPose = () => {
       const tanHalfFov = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
       const aspect = Math.max(camera.aspect || 1, 0.35);
-      // Fit phone height (~2.38) inside ~70% of viewport height and width (~1.16) inside ~76% of viewport width
       const distForHeight = 2.38 / (2 * tanHalfFov * 0.70);
       const distForWidth = 1.16 / (2 * tanHalfFov * aspect * 0.76);
       const dist = Math.max(4.45, distForHeight, distForWidth);
@@ -109,9 +120,17 @@ export function createInteractions({ camera, domElement, phoneOrbit, audio, onFo
     gsap.killTweensOf([item.group.position, item.group.rotation, item.group.scale]);
 
     const tl = gsap.timeline({
-      defaults: { duration: 0.95, ease: 'power3.inOut' },
+      defaults: { duration: 0.55, ease: 'power3.out' },
       onComplete: () => {
         isTransitioning = false;
+        if (activeItem === item) {
+          if (videoStage) {
+            videoStage.classList.add('visible');
+            videoStage.setAttribute('aria-hidden', 'false');
+          }
+          // Pause 3D WebGL loop while native video plays (0% GPU contention during Meet/Zoom/Teams screen-share)
+          setRenderPaused?.(true);
+        }
       },
     });
 
@@ -144,22 +163,24 @@ export function createInteractions({ camera, domElement, phoneOrbit, audio, onFo
     item.isFocused = false;
     hideFocusHud();
 
-    // Clean up ended listener & pause video on crisp cover frame while back in orbit
-    const video = item.videoEl;
-    if (item._onEnded) {
-      video.removeEventListener('ended', item._onEnded);
-      item._onEnded = null;
-    }
-    video.pause();
-    video.muted = true;
-    video.loop = false;
-    if (video.duration > 0.4) {
-      try {
-        video.currentTime = 0.25;
-      } catch {
-        // ignore if not seekable
+    // Stop native player, hide overlay, and resume 3D WebGL loop immediately
+    if (nativePlayer) {
+      if (item._onEnded) {
+        nativePlayer.removeEventListener('ended', item._onEnded);
+        item._onEnded = null;
       }
+      nativePlayer.pause();
+      nativePlayer.muted = true;
     }
+    if (videoStage) {
+      videoStage.classList.remove('visible');
+      videoStage.setAttribute('aria-hidden', 'true');
+    }
+    setRenderPaused?.(false);
+
+    // Ensure background 3D phone video stays paused on its cover frame
+    item.videoEl.pause();
+    item.videoEl.muted = true;
 
     // Restore subtle coffee ambient sound
     audio?.setDucked(false);
@@ -235,6 +256,15 @@ export function createInteractions({ camera, domElement, phoneOrbit, audio, onFo
     closeBtn.addEventListener('click', () => returnToOrbit());
   }
 
+  // Click empty area around the native video phone to return to orbit
+  if (videoStage) {
+    videoStage.addEventListener('click', (e) => {
+      if (activeItem && videoStagePhone && !videoStagePhone.contains(e.target)) {
+        returnToOrbit();
+      }
+    });
+  }
+
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && activeItem) {
       returnToOrbit();
@@ -243,9 +273,9 @@ export function createInteractions({ camera, domElement, phoneOrbit, audio, onFo
 
   function setActiveVideoVolume(level) {
     activeVideoVolume = Math.max(0, Math.min(1, level));
-    if (activeItem) {
-      activeItem.videoEl.volume = activeVideoVolume;
-      activeItem.videoEl.muted = activeVideoVolume <= 0;
+    if (activeItem && nativePlayer) {
+      nativePlayer.volume = activeVideoVolume;
+      nativePlayer.muted = activeVideoVolume <= 0;
     }
   }
 

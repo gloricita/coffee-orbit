@@ -44,6 +44,69 @@ body {
   outline: none;
 }
 
+/* Native hardware-accelerated video stage (0% WebGL GPU contention during screen-sharing) */
+.video-stage {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  display: grid;
+  place-items: center;
+  padding: 28px 18px;
+  background: radial-gradient(circle at 50% 50%, rgba(14, 7, 4, 0.25) 0%, rgba(10, 5, 3, 0.58) 100%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.28s ease;
+}
+
+.video-stage.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.video-stage-phone {
+  position: relative;
+  height: min(76dvh, 760px);
+  aspect-ratio: 1.16 / 2.38;
+  max-width: calc(100vw - 36px);
+  padding: 9px;
+  border-radius: 34px;
+  background: linear-gradient(145deg, #2d2623 0%, #141110 55%, #231d1a 100%);
+  border: 1.5px solid rgba(235, 188, 132, 0.28);
+  box-shadow:
+    0 28px 80px rgba(0, 0, 0, 0.72),
+    0 0 0 1px rgba(0, 0, 0, 0.85) inset;
+  transform: scale(0.96);
+  transition: transform 0.28s ease;
+}
+
+.video-stage.visible .video-stage-phone {
+  transform: scale(1);
+}
+
+.video-stage-island {
+  position: absolute;
+  top: 17px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 26%;
+  height: 3.1%;
+  min-height: 14px;
+  max-height: 22px;
+  border-radius: 999px;
+  background: #050505;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.native-video-player {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 26px;
+  background: #080707;
+}
+
 /* Top-left subtle dual logo bar */
 .brand-logos {
   position: fixed;

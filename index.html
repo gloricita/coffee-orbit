@@ -9,7 +9,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="author" content="Lozano en conjunto con Devin" />
   <title>Coffee Orbit — Interactive 3D Showcase</title>
-  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/styles.css?v=4" />
   <script type="importmap">
     {
       "imports": {
@@ -22,6 +22,14 @@
 </head>
 <body>
   <div id="scene-container" aria-label="Escenario 3D interactivo de café"></div>
+
+  <!-- Native hardware-accelerated video overlay (eliminates WebGL VideoTexture stutter during screen-sharing) -->
+  <div id="video-stage" class="video-stage" aria-hidden="true">
+    <div id="video-stage-phone" class="video-stage-phone">
+      <div class="video-stage-island"></div>
+      <video id="native-video-player" class="native-video-player" playsinline preload="auto"></video>
+    </div>
+  </div>
 
   <!-- Subtle dual-logo slot (top-left, configurable in config.json) -->
   <header id="brand-logos" class="brand-logos" aria-label="Logos de marca"></header>
@@ -109,6 +117,6 @@
     <div class="loader-ring"></div>
   </div>
 
-  <script type="module" src="js/main.js?v=3"></script>
+  <script type="module" src="js/main.js?v=4"></script>
 </body>
 </html>

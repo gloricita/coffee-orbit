@@ -6,9 +6,9 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { createTheme, THEME_CATALOG, getThemeMeta } from './themes/index.js';
-import { createPhoneOrbit } from './phones.js?v=3';
+import { createPhoneOrbit } from './phones.js?v=4';
 import { createCoffeeAudio } from './audio.js';
-import { createInteractions } from './interactions.js?v=3';
+import { createInteractions } from './interactions.js?v=4';
 
 /**
  * Builds a warm amber/gold/espresso studio environment for PMREM reflections
@@ -451,13 +451,17 @@ async function init() {
   let interactions = null;
   const soundUi = setupSoundControl(audio, () => interactions);
 
-  // 4. Phone selection, GSAP focus/return animations, and video playback
+  // 4. Phone selection, GSAP focus/return animations, and native video handoff (pauses WebGL during playback)
+  let isRenderPaused = false;
   interactions = createInteractions({
     camera,
     domElement: renderer.domElement,
     phoneOrbit,
     audio,
     onFocusChange: () => soundUi.sync(),
+    setRenderPaused: (paused) => {
+      isRenderPaused = Boolean(paused);
+    },
   });
 
   // Smooth mouse parallax
@@ -504,9 +508,10 @@ async function init() {
     new ResizeObserver(handleResize).observe(container);
   }
 
-  // Unified GSAP + Three.js render loop (single synced rAF per frame, zero timer jitter)
+  // Unified GSAP + Three.js render loop (pauses cleanly while native video plays for 0% GPU contention)
   gsap.ticker.lagSmoothing(0);
   gsap.ticker.add((time, deltaTime) => {
+    if (isRenderPaused) return;
     const delta = Math.min(deltaTime * 0.001, 0.05);
     const elapsed = time;
 
