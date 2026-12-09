@@ -144,15 +144,22 @@ export function createInteractions({ camera, domElement, phoneOrbit, audio, onFo
     item.isFocused = false;
     hideFocusHud();
 
-    // Clean up ended listener & switch video back to silent looping preview
+    // Clean up ended listener & pause video on crisp cover frame while back in orbit
     const video = item.videoEl;
     if (item._onEnded) {
       video.removeEventListener('ended', item._onEnded);
       item._onEnded = null;
     }
+    video.pause();
     video.muted = true;
-    video.loop = true;
-    video.play().catch(() => {});
+    video.loop = false;
+    if (video.duration > 0.4) {
+      try {
+        video.currentTime = 0.25;
+      } catch {
+        // ignore if not seekable
+      }
+    }
 
     // Restore subtle coffee ambient sound
     audio?.setDucked(false);

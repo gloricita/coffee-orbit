@@ -6,9 +6,9 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
 import { createTheme, THEME_CATALOG, getThemeMeta } from './themes/index.js';
-import { createPhoneOrbit } from './phones.js';
+import { createPhoneOrbit } from './phones.js?v=3';
 import { createCoffeeAudio } from './audio.js';
-import { createInteractions } from './interactions.js';
+import { createInteractions } from './interactions.js?v=3';
 
 /**
  * Builds a warm amber/gold/espresso studio environment for PMREM reflections

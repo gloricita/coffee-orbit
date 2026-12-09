@@ -46,28 +46,34 @@ function createScreenGeometry(width, height, radius) {
 }
 
 /**
- * Creates an HTMLVideoElement configured for smooth muted looping preview.
+ * Creates an HTMLVideoElement that decodes a single crisp cover frame and stays paused
+ * until the user explicitly selects the phone (zero background video decode overhead).
  */
 function createVideoElement(src) {
   const video = document.createElement('video');
   video.src = src;
   video.crossOrigin = 'anonymous';
-  video.loop = true;
+  video.loop = false;
   video.muted = true;
   video.playsInline = true;
   video.preload = 'auto';
   video.setAttribute('playsinline', '');
   video.setAttribute('muted', '');
 
-  // Attempt autoplay immediately; retry on first pointer interaction if needed
-  const tryPlay = () => {
-    const p = video.play();
-    if (p && typeof p.catch === 'function') {
-      p.catch(() => {});
-    }
-  };
-  video.addEventListener('canplay', tryPlay, { once: true });
-  tryPlay();
+  // Seek slightly past 0s once metadata is ready so the static cover frame is never a black fade-in
+  video.addEventListener(
+    'loadedmetadata',
+    () => {
+      if (video.paused && video.duration > 0.4) {
+        try {
+          video.currentTime = 0.25;
+        } catch {
+          // ignore seek errors before full buffer
+        }
+      }
+    },
+    { once: true }
+  );
 
   return video;
 }
@@ -239,22 +245,18 @@ export function createPhoneOrbit(videosConfig, orbitSpeed = 0.28, maxAnisotropy 
     };
   });
 
-  // Mark each video as ready once its first frame is decoded so pausing background phones keeps a crisp poster frame
+  // Upload the crisp cover frame to WebGL once decoded, then keep all orbiting videos paused
   items.forEach((item) => {
-    item.videoEl.addEventListener('loadeddata', () => {
+    const markCoverReady = () => {
       item.hasFirstFrame = true;
-    }, { once: true });
-  });
-
-  // Ensure videos start if browser delayed autoplay until first click
-  const unlockVideos = () => {
-    items.forEach(({ videoEl }) => {
-      if (videoEl.paused) {
-        videoEl.play().catch(() => {});
+      item.videoTex.needsUpdate = true;
+      if (!item.isFocused && !item.videoEl.paused) {
+        item.videoEl.pause();
       }
-    });
-  };
-  window.addEventListener('pointerdown', unlockVideos, { once: true });
+    };
+    item.videoEl.addEventListener('loadeddata', markCoverReady, { once: true });
+    item.videoEl.addEventListener('seeked', markCoverReady, { once: true });
+  });
 
   function getOrbitTransform(item, elapsed = lastElapsed) {
     const angle = item.baseAngle + elapsed * orbitSpeed;
@@ -270,11 +272,6 @@ export function createPhoneOrbit(videosConfig, orbitSpeed = 0.28, maxAnisotropy 
   function update(elapsed) {
     lastElapsed = elapsed;
 
-    // Identify the front-most orbiting phone so only 1 background video decodes at a time (3x smoother FPS)
-    let frontItem = null;
-    let maxZ = -Infinity;
-    const anyFocused = items.some((it) => it.isFocused);
-
     items.forEach((item) => {
       if (item.inOrbit) {
         const t = getOrbitTransform(item, elapsed);
@@ -282,20 +279,10 @@ export function createPhoneOrbit(videosConfig, orbitSpeed = 0.28, maxAnisotropy 
         item.group.rotation.set(t.rx, t.ry, t.rz);
         const s = item.scaleMultiplier * item.hoverScale;
         item.group.scale.setScalar(s);
-        if (t.z > maxZ) {
-          maxZ = t.z;
-          frontItem = item;
-        }
       }
-    });
 
-    // Smart video decode throttling: play focused phone, hovered phone, or front-most phone only
-    items.forEach((item) => {
-      if (!item.hasFirstFrame) return;
-      const shouldPlay = item.isFocused || (!anyFocused && (item.isHovered || item === frontItem));
-      if (shouldPlay && item.videoEl.paused) {
-        item.videoEl.play().catch(() => {});
-      } else if (!shouldPlay && !item.videoEl.paused) {
+      // Strictly keep non-focused videos paused for maximum FPS during screen-sharing
+      if (!item.isFocused && !item.videoEl.paused) {
         item.videoEl.pause();
       }
     });
