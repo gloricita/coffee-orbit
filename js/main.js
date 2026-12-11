@@ -540,4 +540,9 @@ async function init() {
 
 init().catch((err) => {
   console.error('Error iniciando Coffee Orbit:', err);
+  const loader = document.getElementById('loader');
+  if (loader) {
+    loader.innerHTML =
+      '<div style="max-width:340px;padding:18px 22px;border-radius:16px;background:rgba(24,13,8,0.92);border:1px solid rgba(255,205,155,0.22);color:#f3e1cc;font:500 13px/1.5 system-ui,sans-serif;text-align:center;">No se pudo iniciar el escenario 3D en este navegador.<br><span style="opacity:0.75;font-size:12px;">Recarga la página o activa la aceleración de gráficos en Chrome.</span></div>';
+  }
 });
